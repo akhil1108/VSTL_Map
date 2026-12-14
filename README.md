@@ -39,6 +39,8 @@ npx serve .
 | `/investment-plans` | `investment-plans.html` | 5.5, 10, 20 & 40 Gunta Pricing Cards, Interactive Yield Calculator, 4-Scale Crop Projections, Interactive Site Map & Route Map |
 | `/testimonials` | `testimonials.html` | 6 Landowner Video Stories, Verified Client Reviews, Interactive Site Layout Proof & Handover Document Checklist |
 | `/blog` & `/blog-post?slug=...` | `blog.html` / `blog-post.html` | Investor's Journal (`assets/js/blog-data.js`) |
+| `/privacy-policy` | `privacy-policy.html` | Privacy Policy (India DPDP Act 2023 & Google Ads / GTM cookie disclosures) |
+| `/terms-and-conditions` | `terms-and-conditions.html` | Terms & Conditions (website use, yield projection disclaimers & Karnataka Forest Act compliance) |
 
 *(Note: `gallery.html` is preserved on disk with its navigation tab hidden per business configuration.)*
 
