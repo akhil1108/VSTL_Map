@@ -168,12 +168,12 @@ function doPost(e) {
    - **Who has access**: **`Anyone`** *(required so website visitors can submit without logging into Google)*
 4. Click **Deploy**, authorize spreadsheet access when prompted, and copy the **Web app URL** (`https://script.google.com/macros/s/AKfycb.../exec`).
 
-### Step 3 — Paste the URL in `assets/js/site-shared.js`
-Open `assets/js/site-shared.js` and paste your `/exec` URL into `window.VSF_CONFIG.leadWebhook.url`:
+### Step 3 — Configured in `assets/js/site-shared.js`
+The active Web App `/exec` URL is configured in `window.VSF_CONFIG.leadWebhook.url`:
 
 ```javascript
   leadWebhook: {
-    url: "https://script.google.com/macros/s/AKfycbYOUR_DEPLOYMENT_ID/exec",
+    url: "https://script.google.com/macros/s/AKfycbxylxxKQz_Xxo4TrTCiYQ16AminEXfrwJ6mHOgYw-801Fpg7UzNzW59FxlelQP96tqY/exec",
     secretToken: "",
     contentType: "text/plain;charset=utf-8",
     timeoutMs: 12000

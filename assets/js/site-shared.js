@@ -49,8 +49,8 @@ window.VSF_CONFIG = {
   // Google Sheets (Apps Script Web App) or Custom REST/Webhook Destination for Form Leads
   // See docs/GOOGLE_SHEETS_WEBHOOK.md for the ready-to-paste Google Apps Script.
   leadWebhook: {
-    // Paste deployed Google Apps Script Web App URL (https://script.google.com/macros/s/.../exec) or API endpoint:
-    url: "",
+    // Deployed Google Apps Script Web App URL (Vishwas Sandalwood Farms Leads Sheet):
+    url: "https://script.google.com/macros/s/AKfycbxylxxKQz_Xxo4TrTCiYQ16AminEXfrwJ6mHOgYw-801Fpg7UzNzW59FxlelQP96tqY/exec",
     // Optional shared token validated by the Apps Script / API (leave "" if not enabled):
     secretToken: "",
     // Keep "text/plain;charset=utf-8" for Google Apps Script (avoids browser CORS OPTIONS preflight failure);
