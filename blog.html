@@ -156,7 +156,7 @@ BLOG LISTING PAGE — ARTICLES LOADED FROM assets/js/blog-data.js (window.VSF_BL
             </a>
           </div>
           <p class="font-body-sm text-body-sm text-surface-container pt-1">
-            Dedicated Farm Advisor live 7 days a week: 10:00 AM – 7:00 PM IST (24/7 AI Concierge after hours).
+            Dedicated Farm Advisor available 7 days a week: 10:00 AM – 7:00 PM IST.
           </p>
         </div>
         <div class="pt-space-xs flex flex-wrap items-center gap-space-sm">
@@ -390,20 +390,12 @@ BLOG LISTING PAGE — ARTICLES LOADED FROM assets/js/blog-data.js (window.VSF_BL
     `).join("");
   }
 
-  window.submitNewsletter = async function (e) {
+  window.submitNewsletter = function (e) {
     e.preventDefault();
     const email = document.getElementById("nl-email").value.trim();
     if (!email) return;
     document.getElementById("nl-email").value = "";
     document.getElementById("nl-success").classList.remove("hidden");
-    try {
-      const sid = localStorage.getItem("vsf_chat_session_id") || "";
-      await fetch("/api/chat/message", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ session_id: sid, content: `[Newsletter Signup] Email: ${email}` })
-      });
-    } catch (_) {}
   };
 
   renderFeatured();

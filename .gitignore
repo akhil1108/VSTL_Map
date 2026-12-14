@@ -1,24 +1,5 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-.venv/
-venv/
-env/
-
-# Environment & Secrets
-.env
-.env.*
-!.env.example
-
-# Local SQLite Databases
-*.db
-*.db-wal
-*.db-shm
-*.db-journal
-*.sqlite
-*.sqlite3
-
-# macOS / OS
+# OS / Editor files
 .DS_Store
 Thumbs.db
+.vscode/
+.idea/
