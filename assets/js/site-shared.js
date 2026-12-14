@@ -44,11 +44,155 @@ window.VSF_CONFIG = {
     youtube: "https://www.youtube.com/@VishwasSandalwoodFarm",
     linkedin: "https://www.linkedin.com/company/vishwas-sandalwood-projects",
     facebook: "https://www.facebook.com/vishwassandalwoodprojects/"
+  },
+
+  // Google Sheets (Apps Script Web App) or Custom REST/Webhook Destination for Form Leads
+  // See docs/GOOGLE_SHEETS_WEBHOOK.md for the ready-to-paste Google Apps Script.
+  leadWebhook: {
+    // Paste deployed Google Apps Script Web App URL (https://script.google.com/macros/s/.../exec) or API endpoint:
+    url: "",
+    // Optional shared token validated by the Apps Script / API (leave "" if not enabled):
+    secretToken: "",
+    // Keep "text/plain;charset=utf-8" for Google Apps Script (avoids browser CORS OPTIONS preflight failure);
+    // switch to "application/json" only if posting to a custom REST API that requires a JSON Content-Type header:
+    contentType: "text/plain;charset=utf-8",
+    timeoutMs: 12000
   }
 };
 
 (function () {
   const cfg = window.VSF_CONFIG;
+  const ATTR_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "gclid"];
+
+  // Persist Google Ads GCLID & UTM attribution across inner-page navigation within the session
+  function captureAdAttribution() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      ATTR_KEYS.forEach((k) => {
+        const v = params.get(k);
+        if (v) sessionStorage.setItem("vsf_attr_" + k, v);
+      });
+      if (!sessionStorage.getItem("vsf_landing_page")) {
+        sessionStorage.setItem("vsf_landing_page", window.location.href);
+      }
+      if (document.referrer && !sessionStorage.getItem("vsf_referrer")) {
+        sessionStorage.setItem("vsf_referrer", document.referrer);
+      }
+    } catch (_) {}
+  }
+
+  function getAdAttribution() {
+    const out = {};
+    try {
+      const params = new URLSearchParams(window.location.search);
+      ATTR_KEYS.forEach((k) => {
+        out[k] = params.get(k) || sessionStorage.getItem("vsf_attr_" + k) || "";
+      });
+      out.landing_page = sessionStorage.getItem("vsf_landing_page") || window.location.href;
+      out.referrer = sessionStorage.getItem("vsf_referrer") || document.referrer || "";
+    } catch (_) {}
+    return out;
+  }
+
+  function formatTimestampIST() {
+    try {
+      return new Date().toLocaleString("en-IN", {
+        timeZone: "Asia/Kolkata",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true
+      });
+    } catch (_) {
+      return new Date().toISOString();
+    }
+  }
+
+  // Global helper to dispatch any form submission to Google Sheets / API Webhook
+  window.submitVsfLeadToSheet = async function (fields) {
+    const hook = cfg.leadWebhook || {};
+    const endpoint = String(hook.url || "").trim();
+    const attr = getAdAttribution();
+    const payload = Object.assign(
+      {
+        timestamp_ist: formatTimestampIST(),
+        iso_timestamp: new Date().toISOString(),
+        form_type: "site_visit",
+        full_name: "",
+        phone: "",
+        email: "",
+        preferred_date: "",
+        pickup_city: "",
+        plot_configuration: "",
+        page_url: window.location.href,
+        page_path: window.location.pathname,
+        user_agent: navigator.userAgent || ""
+      },
+      attr,
+      fields || {}
+    );
+
+    if (hook.secretToken) {
+      payload.secret_token = hook.secretToken;
+    }
+
+    // Push conversion event to Google Tag Manager / Google Ads dataLayer (GTM-56Q37DTP)
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({
+      event: payload.form_type === "newsletter" ? "newsletter_signup" : "site_visit_lead_submitted",
+      form_type: payload.form_type,
+      plot_configuration: payload.plot_configuration,
+      pickup_city: payload.pickup_city,
+      page_path: payload.page_path
+    });
+
+    if (!endpoint) {
+      console.info("[VSF Lead Webhook] leadWebhook.url is not configured yet. Payload ready:", payload);
+      return { ok: true, skipped: true, payload: payload };
+    }
+
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), hook.timeoutMs || 12000) : null;
+
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": hook.contentType || "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload),
+        redirect: "follow",
+        signal: controller ? controller.signal : undefined
+      });
+      if (timer) clearTimeout(timer);
+
+      let data = null;
+      try {
+        data = await res.json();
+      } catch (_) {}
+
+      if (!res.ok || (data && data.ok === false)) {
+        throw new Error((data && data.error) || "Webhook returned HTTP " + res.status);
+      }
+      return { ok: true, response: data, payload: payload };
+    } catch (err) {
+      if (timer) clearTimeout(timer);
+      // Fallback opaque POST for strict Google Apps Script / cross-origin redirects
+      if (endpoint.includes("script.google.com")) {
+        try {
+          await fetch(endpoint, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(payload)
+          });
+          return { ok: true, opaque: true, payload: payload };
+        } catch (_) {}
+      }
+      throw err;
+    }
+  };
 
   // 1. Sync any data-vsf-* elements if config numbers/emails are edited
   function syncConfigBindings() {
@@ -113,8 +257,47 @@ window.VSF_CONFIG = {
         }
       });
 
+      const submitBtn = form.querySelector('button[type="submit"]');
+      const origBtnText = submitBtn ? submitBtn.textContent : "";
       const msgEl = document.getElementById("visit-success-msg");
-      if (msgEl) msgEl.classList.remove("hidden");
+      let errEl = document.getElementById("visit-error-msg");
+
+      if (msgEl) msgEl.classList.add("hidden");
+      if (errEl) errEl.classList.add("hidden");
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Reserving Your Inspection…";
+      }
+
+      try {
+        await window.submitVsfLeadToSheet({
+          form_type: "site_visit",
+          full_name: visitor_name,
+          phone: visitor_phone,
+          preferred_date: visit_date,
+          pickup_city: pickup,
+          plot_configuration: plot_interest
+        });
+        if (msgEl) msgEl.classList.remove("hidden");
+        form.reset();
+      } catch (err) {
+        console.error("[VSF Lead Webhook Error]", err);
+        if (!errEl && msgEl && msgEl.parentElement) {
+          errEl = document.createElement("div");
+          errEl.id = "visit-error-msg";
+          errEl.className = "p-space-sm bg-error-container text-on-error-container rounded-lg text-center font-body-sm text-body-sm border border-error/40 font-semibold";
+          msgEl.parentElement.appendChild(errEl);
+        }
+        if (errEl) {
+          errEl.innerHTML = `Could not reach the booking server right now. Please call or WhatsApp us directly at <a href="tel:${cfg.primaryPhoneTel}" class="underline font-bold">${cfg.primaryPhoneDisplay}</a>.`;
+          errEl.classList.remove("hidden");
+        }
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = origBtnText;
+        }
+      }
     });
   }
 
@@ -506,6 +689,7 @@ window.VSF_CONFIG = {
   }
 
   document.addEventListener("DOMContentLoaded", function () {
+    captureAdAttribution();
     syncConfigBindings();
     initSiteVisitForm();
     injectMobileStickyBar();

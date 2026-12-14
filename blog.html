@@ -395,11 +395,17 @@ BLOG LISTING PAGE — ARTICLES LOADED FROM assets/js/blog-data.js (window.VSF_BL
     `).join("");
   }
 
-  window.submitNewsletter = function (e) {
+  window.submitNewsletter = async function (e) {
     e.preventDefault();
-    const email = document.getElementById("nl-email").value.trim();
+    const input = document.getElementById("nl-email");
+    const email = input.value.trim();
     if (!email) return;
-    document.getElementById("nl-email").value = "";
+    try {
+      if (window.submitVsfLeadToSheet) {
+        await window.submitVsfLeadToSheet({ form_type: "newsletter", email: email });
+      }
+    } catch (_) {}
+    input.value = "";
     document.getElementById("nl-success").classList.remove("hidden");
   };
 

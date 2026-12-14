@@ -48,7 +48,8 @@ npx serve .
 
 ## 4. Key Directories & Configuration
 
-- `assets/js/site-shared.js` — Central configuration (`window.VSF_CONFIG`) for phone numbers, WhatsApp inquiry links, email, office/farm addresses, social channels, site-visit form handling, mobile sticky CTA bar, and the **Interactive Pan-and-Zoom Site Layout Viewer** (`100%–600%` zoom).
+- `assets/js/site-shared.js` — Central configuration (`window.VSF_CONFIG`) for phone numbers, WhatsApp inquiry links, email, office/farm addresses, social channels, **Google Sheets / API Lead Webhook (`window.VSF_CONFIG.leadWebhook`)**, mobile sticky CTA bar, and the **Interactive Pan-and-Zoom Site Layout Viewer** (`100%–600%` zoom).
+- `docs/GOOGLE_SHEETS_WEBHOOK.md` — Copy-paste **Google Apps Script (`Code.gs`)**, 5-minute Web App deployment steps, and outbound JSON webhook schema (including persisted `gclid` & UTM ad attribution).
 - `assets/js/blog-data.js` — Structured article content rendered by `blog.html` and `blog-post.html`.
 - `assets/maps/` — High-resolution zoomable Master Site Layout Plan (`site-layout-plan-hd.webp`, `site-layout-plan-hd.jpg`, `site-layout-plan-preview.jpg`, and downloadable `site-layout-plan.pdf`).
 - `assets/developments/` — On-site civil & agrarian development photography.
